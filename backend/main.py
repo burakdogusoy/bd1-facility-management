@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from backend.database import connection
 from backend.fault_routes import router as fault_router
 from backend.user_routes import router as user_router
+from backend.location_routes import router as location_router
 from backend.auth_routes import (
     router as auth_router,
     get_current_user,
@@ -21,6 +22,7 @@ app = FastAPI(
 app.include_router(auth_router)
 app.include_router(fault_router)
 app.include_router(user_router)
+app.include_router(location_router)
 
 
 class Facility(BaseModel):
@@ -60,7 +62,9 @@ def get_employee_id(conn, user):
     ).fetchone()
 
     if not employee:
-        raise HTTPException(403, "Active employee account required")
+        raise HTTPException(
+            403, "Active employee account required"
+        )
 
     return employee["id"]
 
