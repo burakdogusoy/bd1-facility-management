@@ -7,6 +7,7 @@ from backend.database import connection
 from backend.fault_routes import router as fault_router
 from backend.user_routes import router as user_router
 from backend.location_routes import router as location_router
+from backend.report_routes import router as report_router
 from backend.auth_routes import (
     router as auth_router,
     get_current_user,
@@ -23,6 +24,7 @@ app.include_router(auth_router)
 app.include_router(fault_router)
 app.include_router(user_router)
 app.include_router(location_router)
+app.include_router(report_router)
 
 
 class Facility(BaseModel):
