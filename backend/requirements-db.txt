@@ -2,3 +2,5 @@
 psycopg[binary]>=3.2,<4
 pytest>=8,<9
 httpx>=0.27,<1
+PyJWT>=2.10,<3
+argon2-cffi>=23.1,<26
