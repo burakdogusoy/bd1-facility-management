@@ -4,6 +4,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from backend.database import connection
+from backend.fault_routes import router as fault_router
 from backend.auth_routes import (
     router as auth_router,
     get_current_user,
@@ -17,6 +18,7 @@ app = FastAPI(
 )
 
 app.include_router(auth_router)
+app.include_router(fault_router)
 
 
 class Facility(BaseModel):
