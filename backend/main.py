@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 from backend.database import connection
 from backend.fault_routes import router as fault_router
+from backend.user_routes import router as user_router
 from backend.auth_routes import (
     router as auth_router,
     get_current_user,
@@ -19,6 +20,7 @@ app = FastAPI(
 
 app.include_router(auth_router)
 app.include_router(fault_router)
+app.include_router(user_router)
 
 
 class Facility(BaseModel):
@@ -42,6 +44,27 @@ def check_facility(user, facility_id):
             raise HTTPException(403, "Access denied")
 
 
+def get_employee_id(conn, user):
+    employee = conn.execute(
+        """
+        SELECT e.id
+        FROM users u
+        JOIN employees e
+          ON e.id = u.employee_id
+         AND e.facility_id = u.facility_id
+        WHERE u.id = %s
+        AND u.is_active = TRUE
+        AND e.active = TRUE
+        """,
+        (user["id"],),
+    ).fetchone()
+
+    if not employee:
+        raise HTTPException(403, "Active employee account required")
+
+    return employee["id"]
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -52,6 +75,9 @@ def create_facility(
     data: Facility,
     user=Depends(require_roles("admin")),
 ):
+    if not data.name.strip():
+        raise HTTPException(400, "Invalid facility name")
+
     with connection() as conn:
         return conn.execute(
             """
@@ -59,7 +85,7 @@ def create_facility(
             VALUES (%s, %s)
             RETURNING *
             """,
-            (uuid4(), data.name),
+            (uuid4(), data.name.strip()),
         ).fetchone()
 
 
@@ -84,6 +110,9 @@ def create_employee(
 ):
     check_facility(user, data.facility_id)
 
+    if not data.display_name.strip():
+        raise HTTPException(400, "Invalid employee name")
+
     with connection() as conn:
         facility = conn.execute(
             "SELECT id FROM facilities WHERE id = %s",
@@ -100,7 +129,11 @@ def create_employee(
             VALUES (%s, %s, %s)
             RETURNING *
             """,
-            (uuid4(), data.facility_id, data.display_name),
+            (
+                uuid4(),
+                data.facility_id,
+                data.display_name.strip(),
+            ),
         ).fetchone()
 
 
@@ -135,6 +168,9 @@ def create_task(
 ):
     check_facility(user, data.facility_id)
 
+    if not data.title.strip():
+        raise HTTPException(400, "Invalid task title")
+
     with connection() as conn:
         facility = conn.execute(
             "SELECT id FROM facilities WHERE id = %s",
@@ -168,21 +204,30 @@ def create_task(
                 uuid4(),
                 data.facility_id,
                 data.employee_id,
-                data.title,
+                data.title.strip(),
             ),
         ).fetchone()
 
 
 @app.get("/tasks")
-def list_tasks(
-    user=Depends(require_roles(
-        "admin", "manager", "supervisor"
-    )),
-):
+def list_tasks(user=Depends(get_current_user)):
     with connection() as conn:
         if user["role"] == "admin":
             return conn.execute(
                 "SELECT * FROM tasks ORDER BY created_at DESC"
+            ).fetchall()
+
+        if user["role"] == "employee":
+            employee_id = get_employee_id(conn, user)
+
+            return conn.execute(
+                """
+                SELECT * FROM tasks
+                WHERE facility_id = %s
+                AND employee_id = %s
+                ORDER BY created_at DESC
+                """,
+                (user["facility_id"], employee_id),
             ).fetchall()
 
         return conn.execute(
@@ -199,13 +244,15 @@ def list_tasks(
 def update_task_status(
     task_id: UUID,
     status: Literal["open", "in_progress", "done"],
-    user=Depends(require_roles(
-        "admin", "manager", "supervisor"
-    )),
+    user=Depends(get_current_user),
 ):
     with connection() as conn:
         task = conn.execute(
-            "SELECT * FROM tasks WHERE id = %s",
+            """
+            SELECT * FROM tasks
+            WHERE id = %s
+            FOR UPDATE
+            """,
             (task_id,),
         ).fetchone()
 
@@ -213,6 +260,23 @@ def update_task_status(
             raise HTTPException(404, "Task not found")
 
         check_facility(user, task["facility_id"])
+
+        if user["role"] == "employee":
+            employee_id = get_employee_id(conn, user)
+
+            if task["employee_id"] != employee_id:
+                raise HTTPException(403, "Access denied")
+
+            allowed_transitions = {
+                "open": ["in_progress"],
+                "in_progress": ["done"],
+                "done": [],
+            }
+
+            if status not in allowed_transitions[task["status"]]:
+                raise HTTPException(
+                    400, "Invalid task status transition"
+                )
 
         return conn.execute(
             """
