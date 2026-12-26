@@ -1,0 +1,67 @@
+# Git
+.git
+.github
+.gitignore
+
+# Python
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.venv
+**/venv
+**/.coverage
+**/htmlcov
+**/*.egg-info
+
+# Node.js
+**/node_modules
+**/dist
+**/coverage
+**/.vite
+**/npm-debug.log*
+**/yarn-error.log*
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/secrets
+**/credentials.json
+
+# Database files and backups
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/*.dump
+**/*.bak
+**/backups
+**/postgres_data
+
+# Logs
+**/*.log
+**/logs
+
+# IDE and editor files
+**/.idea
+**/.vscode
+**/*.swp
+**/*.swo
+
+# Operating system files
+**/.DS_Store
+**/Thumbs.db
+**/desktop.ini
+
+# Documentation and temporary files
+docs
+**/tmp
+**/temp
+**/*.zip
+**/*.tar.gz
