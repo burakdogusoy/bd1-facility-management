@@ -3,7 +3,12 @@ import os
 import pytest
 
 from backend.database import connection
-from backend.seed_demo import DEMO_FACILITIES, seed_demo
+from backend.seed_demo import (
+    DEMO_FACILITIES,
+    DEMO_TASKS,
+    DEMO_FAULTS,
+    seed_demo,
+)
 
 
 pytestmark = pytest.mark.skipif(
@@ -73,11 +78,21 @@ def test_demo_seed_creates_expected_records(monkeypatch):
 
     counts = get_demo_counts()
 
-    assert counts["facilities"] == 3
-    assert counts["employees"] == 11
-    assert counts["tasks"] == 24
-    assert counts["faults"] == 15
-    assert counts["locations"] == 12
+    expected = {
+        "facilities": len(DEMO_FACILITIES),
+        "employees": sum(
+            len(item["employees"])
+            for item in DEMO_FACILITIES
+        ),
+        "tasks": len(DEMO_FACILITIES) * len(DEMO_TASKS),
+        "faults": len(DEMO_FACILITIES) * len(DEMO_FAULTS),
+        "locations": sum(
+            len(item["locations"])
+            for item in DEMO_FACILITIES
+        ),
+    }
+
+    assert counts == expected
 
 
 def test_demo_seed_does_not_duplicate_records(monkeypatch):
@@ -123,11 +138,15 @@ def test_demo_task_distribution(monkeypatch):
         for row in rows
     }
 
-    assert distribution == {
-        "open": 6,
-        "in_progress": 6,
-        "done": 12,
-    }
+    expected = {}
+
+    for _, status in DEMO_TASKS:
+        expected[status] = (
+            expected.get(status, 0)
+            + len(DEMO_FACILITIES)
+        )
+
+    assert distribution == expected
 
 
 def test_demo_qr_tokens_are_unique(monkeypatch):
@@ -157,6 +176,11 @@ def test_demo_qr_tokens_are_unique(monkeypatch):
         for row in rows
     ]
 
-    assert len(tokens) == 12
-    assert len(set(tokens)) == 12
+    expected_count = sum(
+        len(item["locations"])
+        for item in DEMO_FACILITIES
+    )
+
+    assert len(tokens) == expected_count
+    assert len(set(tokens)) == expected_count
     assert all(tokens)
