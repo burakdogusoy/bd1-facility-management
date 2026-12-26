@@ -1,0 +1,22 @@
+# Render Blueprint for BD1's free demonstration web service.
+# This creates NO paid services and NO Render database.
+# An isolated external PostgreSQL DATABASE_URL must be configured manually.
+# Do not deploy until the database has been initialized and a safe demo
+# account strategy has been established.
+services:
+  - type: web
+    name: bd1-facility-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile.demo
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: off
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: BD1_SECRET_KEY
+        generateValue: true
+      - key: TZ
+        value: UTC
