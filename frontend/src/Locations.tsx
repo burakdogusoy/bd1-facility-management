@@ -10,11 +10,13 @@ import {
   History,
   ScanLine,
   MapPin,
+  Camera,
 } from "lucide-react";
 
 import { api } from "./api";
 import type { Facility, Location } from "./api";
 import type { User } from "./Login";
+import QRScanner from "./QRScanner";
 
 interface LocationsProps {
   user: User;
@@ -43,13 +45,11 @@ export default function Locations({
 }: LocationsProps) {
   const { t, i18n } = useTranslation();
 
-  const isTurkish = i18n.language === "tr";
+  const tr = i18n.language === "tr";
   const isAdmin = user.role === "admin";
   const canView = user.role !== "employee";
-
   const canCreate =
-    user.role === "admin" ||
-    user.role === "manager";
+    isAdmin || user.role === "manager";
 
   const [locations, setLocations] =
     useState<Location[]>([]);
@@ -75,6 +75,7 @@ export default function Locations({
 
   const [showForm, setShowForm] = useState(false);
   const [showScan, setShowScan] = useState(!canView);
+  const [showCamera, setShowCamera] = useState(false);
 
   const [selectedQR, setSelectedQR] =
     useState<Location | null>(null);
@@ -83,8 +84,8 @@ export default function Locations({
     useState<Location | null>(null);
 
   const [visits, setVisits] = useState<Visit[]>([]);
-
   const [loading, setLoading] = useState(canView);
+
   const [historyLoading, setHistoryLoading] =
     useState(false);
 
@@ -160,7 +161,7 @@ export default function Locations({
       });
 
     return () => controller.abort();
-  }, [selectedHistory, t]);
+  }, [selectedHistory, refreshKey, t]);
 
   async function createLocation(
     event: FormEvent<HTMLFormElement>
@@ -172,9 +173,7 @@ export default function Locations({
       saving ||
       !name.trim() ||
       !facilityId
-    ) {
-      return;
-    }
+    ) return;
 
     setSaving(true);
     setError("");
@@ -198,7 +197,7 @@ export default function Locations({
       setShowForm(false);
 
       setSuccess(
-        isTurkish
+        tr
           ? "Kontrol noktası oluşturuldu."
           : "Checkpoint created successfully."
       );
@@ -209,6 +208,19 @@ export default function Locations({
     } finally {
       setSaving(false);
     }
+  }
+
+  function handleScan(token: string) {
+    setQrToken(token);
+    setShowCamera(false);
+    setShowScan(true);
+    setError("");
+
+    setSuccess(
+      tr
+        ? "QR kod okundu. Kontrolü kaydet butonuna basın."
+        : "QR code scanned. Press Record Visit to continue."
+    );
   }
 
   async function registerVisit(
@@ -224,8 +236,9 @@ export default function Locations({
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
     if (!validUUID.test(token)) {
+      setSuccess("");
       setError(
-        isTurkish
+        tr
           ? "Geçersiz QR kontrol noktası kodu."
           : "Invalid QR checkpoint token."
       );
@@ -246,13 +259,15 @@ export default function Locations({
       setNotes("");
 
       setSuccess(
-        isTurkish
+        tr
           ? "Kontrol noktası ziyareti kaydedildi."
           : "Checkpoint visit recorded."
       );
+
+      setRefreshKey((previous) => previous + 1);
     } catch {
       setError(
-        isTurkish
+        tr
           ? "Kontrol kaydedilemedi. Kodu ve yetkinizi kontrol edin."
           : "Visit could not be recorded. Check the token and your permissions."
       );
@@ -312,7 +327,7 @@ export default function Locations({
           <h1>{t("locations")}</h1>
 
           <p className="muted">
-            {isTurkish
+            {tr
               ? "QR kodlu saha kontrol noktaları"
               : "QR-based field checkpoints"}
           </p>
@@ -334,7 +349,10 @@ export default function Locations({
 
           <button
             className="btn btn-secondary"
-            onClick={() => setShowScan(!showScan)}
+            onClick={() => {
+              setShowScan(!showScan);
+              setShowCamera(false);
+            }}
           >
             <ScanLine size={18} />
             {t("scanQR")}
@@ -346,7 +364,7 @@ export default function Locations({
               onClick={() => setShowForm(!showForm)}
             >
               <Plus size={18} />
-              {isTurkish
+              {tr
                 ? "Yeni Kontrol Noktası"
                 : "New Checkpoint"}
             </button>
@@ -366,6 +384,13 @@ export default function Locations({
         </div>
       )}
 
+      {showCamera && (
+        <QRScanner
+          onScan={handleScan}
+          onClose={() => setShowCamera(false)}
+        />
+      )}
+
       {showScan && (
         <form
           className="card"
@@ -375,14 +400,31 @@ export default function Locations({
           <h2>{t("scanQR")}</h2>
 
           <p className="muted">
-            {isTurkish
-              ? "QR kodundan elde edilen kontrol noktası kodunu girin."
-              : "Enter the checkpoint token obtained from the QR code."}
+            {tr
+              ? "QR kodu kamerayla okutun veya kontrol noktası kodunu manuel girin."
+              : "Scan the QR code with your camera or enter the checkpoint token manually."}
           </p>
+
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={saving || showCamera}
+            onClick={() => {
+              setError("");
+              setSuccess("");
+              setShowCamera(true);
+            }}
+            style={{ marginBottom: 16 }}
+          >
+            <Camera size={20} />
+            {tr
+              ? "Kamerayı Aç"
+              : "Open Camera"}
+          </button>
 
           <div className="form-group">
             <label htmlFor="qr-token">
-              {isTurkish
+              {tr
                 ? "Kontrol Noktası Kodu"
                 : "Checkpoint Token"}
             </label>
@@ -420,12 +462,16 @@ export default function Locations({
           <button
             type="submit"
             className="btn btn-primary"
-            disabled={saving || !qrToken.trim()}
+            disabled={
+              saving ||
+              showCamera ||
+              !qrToken.trim()
+            }
           >
             <ScanLine size={18} />
             {saving
               ? t("loading")
-              : isTurkish
+              : tr
                 ? "Kontrolü Kaydet"
                 : "Record Visit"}
           </button>
@@ -439,7 +485,7 @@ export default function Locations({
           style={{ marginBottom: 24 }}
         >
           <h2>
-            {isTurkish
+            {tr
               ? "Yeni Kontrol Noktası"
               : "New Checkpoint"}
           </h2>
@@ -477,7 +523,7 @@ export default function Locations({
                 disabled={saving || !isAdmin}
               >
                 <option value="">
-                  {isTurkish
+                  {tr
                     ? "Tesis seçin"
                     : "Select facility"}
                 </option>
@@ -630,7 +676,7 @@ export default function Locations({
               onClick={downloadQR}
             >
               <Download size={18} />
-              {isTurkish
+              {tr
                 ? "QR Kodu İndir"
                 : "Download QR Code"}
             </button>
@@ -639,7 +685,7 @@ export default function Locations({
               className="btn btn-secondary"
               onClick={() => setSelectedQR(null)}
             >
-              {isTurkish ? "Kapat" : "Close"}
+              {tr ? "Kapat" : "Close"}
             </button>
           </div>
         </article>
@@ -654,7 +700,7 @@ export default function Locations({
             <h2>
               {selectedHistory.name}
               {" — "}
-              {isTurkish
+              {tr
                 ? "Kontrol Geçmişi"
                 : "Visit History"}
             </h2>
@@ -663,14 +709,16 @@ export default function Locations({
               className="btn btn-secondary"
               onClick={() => setSelectedHistory(null)}
             >
-              {isTurkish ? "Kapat" : "Close"}
+              {tr ? "Kapat" : "Close"}
             </button>
           </header>
 
           {historyLoading ? (
             <p>{t("loading")}</p>
           ) : visits.length === 0 ? (
-            <p className="muted">{t("noData")}</p>
+            <p className="muted">
+              {error ? t("error") : t("noData")}
+            </p>
           ) : (
             <div className="table-wrapper">
               <table>
@@ -818,7 +866,7 @@ export default function Locations({
                       }}
                     >
                       <History size={16} />
-                      {isTurkish ? "Geçmiş" : "History"}
+                      {tr ? "Geçmiş" : "History"}
                     </button>
                   </div>
                 </article>
