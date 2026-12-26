@@ -4,16 +4,18 @@
 
 This guide documents a low-cost route to a public **synthetic-data demo**, not a production installation.
 
-## Hosting decision: Render for a temporary preview
+## Hosting decision: Render Free web service + Neon Free PostgreSQL
 
-Render currently supports free Docker web services with managed HTTPS and a public `onrender.com` URL. A free web service may spin down after 15 minutes of inactivity, requiring a cold start on the next request. Render's free PostgreSQL database is limited to **1 GB and 30 days**; it is **not permanent free storage**.
+**Zero-cost requirement:** Use a Render **Free** Docker web service for the public HTTPS URL, paired with a separate **Neon Free** PostgreSQL project. Render's web service sleeps after 15 minutes without requests and has a cold start. **Do not select Render's free PostgreSQL** for the intended longer-running demo: it expires after 30 days. Neon Free currently has no fixed 30-day expiration, but has enforceable usage limits: 1 GB PostgreSQL storage and 100 CU-hours/month per project, plus 5 GB/month network egress. Never enable paid usage or upgrades without the owner's explicit approval.
 
 Sources:
 - https://render.com/docs/free
 - https://render.com/docs/blueprint-spec
 - https://render.com/docs/infrastructure-as-code
+- https://neon.com/docs/introduction/plans
+- https://neon.com/pricing
 
-For a long-term demo, choose a durable database/storage option and understand the resulting costs before upgrading. No paid services should be enabled without the account owner's explicit decision.
+This plan must remain within $0/month free tiers. Free-tier quotas, suspension, maintenance, and terms can change. If a limit is reached, accept temporary suspension or reduce usage: **do not upgrade to paid**. Never provision a paid service.
 
 ## Proposed preview architecture
 
@@ -24,7 +26,7 @@ HTTPS browser
 One public web service (static React assets + FastAPI)
       |
       v
-Isolated managed PostgreSQL database
+Neon Free PostgreSQL (isolated, remote, SSL/TLS)
 ```
 
 The current local Docker Compose stack remains the canonical self-hosted configuration. Its three containers are intended for one Docker host and **cannot be deployed unchanged as a single Render web service**.
@@ -35,14 +37,14 @@ A dedicated demo image and deployment configuration must be implemented and veri
 
 - [ ] Build a dedicated, non-root demo image that serves the compiled React UI and the API through one public HTTPS origin.
 - [ ] Add health checks, expected port binding, and a smoke test for the demo image.
-- [ ] Provision an **isolated** PostgreSQL database; never point the demo at a customer or production database.
+- [ ] Provision an **isolated Neon Free** PostgreSQL database; never point the demo at a customer or production database. Confirm the external connection string requires TLS and uses the appropriate driver parameters.
 - [ ] Initialize the schema on the empty demo database using reviewed, ordered SQL files.
 - [ ] Create an administrator credential securely, without committing or exposing its password.
 - [ ] Load only synthetic demonstration data.
 - [ ] Implement reset/rebuild procedures suitable for an ephemeral, public demo.
 - [ ] Limit account privileges and decide which capabilities should be read-only for anonymous demo visitors.
 - [ ] Confirm TLS, browser routes, QR/manual-entry flow, accessibility, and mobile layouts.
-- [ ] Confirm database expiration date, backup policy, and usage limits.
+- [ ] Confirm current Render Free and Neon Free quotas, database recovery/backup limitations, and usage limits.
 - [ ] Record the real public URL only **after** a successful manual browser smoke test.
 
 ## Operational security
@@ -57,10 +59,11 @@ The project's current role-based access controls and automated tests are useful 
 
 1. Sign into Render at https://dashboard.render.com/.
 2. Connect the GitHub repository `burakdogusoy/bd1-facility-management` with only the permissions needed.
-3. Review the proposed services and **all displayed costs**, even when selecting free resources.
-4. Configure the required environment secrets in Render. Never add them to repository files.
-5. Deploy, inspect service logs, and exercise the app using synthetic data.
-6. Test the public URL from a fresh browser session before adding it to README.
+3. Create a separate Neon project using **only the Free plan**. Keep its credentials private.
+4. Review the Render web service and **all displayed costs**; choose **Free** only and decline any paid upgrade.
+5. Configure the Neon connection URL, a unique signing key, and other required secrets in Render. Never add them to repository files.
+6. Deploy, inspect service logs, and exercise the app using synthetic data.
+7. Test the public URL from a fresh browser session before adding it to README.
 
 **Do not run this setup yet:** the repository still needs its dedicated public-demo image, initialization procedure, and end-to-end checks.
 
