@@ -1,0 +1,54 @@
+# BD1 preview image: frontend and API share a single HTTP origin.
+# For disposable demos only; PostgreSQL remains a separate database.
+
+FROM node:22-alpine AS frontend-build
+
+WORKDIR /frontend
+
+COPY frontend/package*.json ./
+
+RUN if [ -f package-lock.json ]; then \
+        npm ci --no-audit --no-fund; \
+    else \
+        npm install --no-audit --no-fund; \
+    fi
+
+COPY frontend/ ./
+
+RUN npm run build
+
+
+FROM python:3.12-slim AS application
+
+LABEL org.opencontainers.image.title="BD1 Demo"
+LABEL org.opencontainers.image.description="Single-origin BD1 React and FastAPI preview"
+LABEL org.opencontainers.image.source="https://github.com/burakdogusoy/bd1-facility-management"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    BD1_STATIC_DIR=/app/frontend/dist \
+    PORT=10000
+
+WORKDIR /app
+
+RUN groupadd --system bd1 \
+    && useradd --system --gid bd1 --create-home bd1
+
+COPY backend/requirements.txt backend/requirements-db.txt /app/backend/
+
+RUN python -m pip install -r /app/backend/requirements-db.txt
+
+COPY --chown=bd1:bd1 backend/ /app/backend/
+COPY --from=frontend-build --chown=bd1:bd1 \
+    /frontend/dist/ /app/frontend/dist/
+
+USER bd1
+
+EXPOSE 10000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','10000')+'/health',timeout=3)" || exit 1
+
+CMD ["sh", "-c", "exec python -m uvicorn backend.demo_app:app --host 0.0.0.0 --port ${PORT:-10000}"]
