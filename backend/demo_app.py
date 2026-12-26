@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.main import app as api_app
+from backend.demo_routes import router as demo_router
 
 
 STATIC_ROOT = Path(
@@ -25,6 +26,7 @@ app = FastAPI(
     openapi_url=None,
 )
 
+api_app.include_router(demo_router)
 app.mount("/api", api_app)
 
 
