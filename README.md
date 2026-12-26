@@ -10,6 +10,14 @@ BD1 brings facilities, employees, maintenance tasks, fault reports, QR-based che
 [![Frontend CI](https://github.com/burakdogusoy/bd1-facility-management/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/burakdogusoy/bd1-facility-management/actions/workflows/frontend-ci.yml)
 [![Docker Integration](https://github.com/burakdogusoy/bd1-facility-management/actions/workflows/docker-ci.yml/badge.svg)](https://github.com/burakdogusoy/bd1-facility-management/actions/workflows/docker-ci.yml)
 
+## Live demo
+
+**[Explore the BD1 public demo](https://bd1-facility-demo.onrender.com/demo)** — no account required.
+
+The hosted showcase uses **synthetic data** and exposes a **read-only** overview of three example facilities, operational tasks, faults, and checkpoint statistics. It cannot create or change records. An authenticated administrator account is **not** provided to public visitors.
+
+The demo is hosted on a free Render web service with a separate free Neon PostgreSQL database. Free services may sleep when idle or become temporarily unavailable when usage limits are reached. This is a demonstration, **not** a production service or uptime guarantee.
+
 ## Features
 
 - **Facility management:** Register and view properties and sites.
@@ -124,11 +132,12 @@ The Vite development server proxies `/api` requests to the backend at `http://12
 
 ## Automated verification
 
-The repository includes three GitHub Actions workflows:
+The repository includes four GitHub Actions workflows:
 
 - **Backend CI:** Python compatibility, syntax, unit tests, and dependency checks.
 - **Frontend CI:** TypeScript checking and production builds.
 - **Docker Integration:** Builds and starts all services, checks the database schema and API routes, and runs database-backed workflow and demo-data tests against disposable CI data.
+- **Demo Image CI:** Builds and smoke-tests the single-origin preview image.
 
 Run API unit tests locally:
 
