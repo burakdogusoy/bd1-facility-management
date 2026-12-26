@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import Login from "./Login";
+import DemoPreview from "./DemoPreview";
 import type { Session, User } from "./Login";
 
 import Dashboard from "./Dashboard";
@@ -189,6 +190,10 @@ export default function App() {
     void i18n.changeLanguage(
       tr ? "en" : "tr"
     );
+  }
+
+  if (window.location.pathname === "/demo") {
+    return <DemoPreview />;
   }
 
   if (!session) {
