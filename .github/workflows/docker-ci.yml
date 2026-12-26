@@ -137,7 +137,8 @@ jobs:
       - name: Run backend automated tests
         run: |
           docker compose exec -T backend \
-            python -m pytest backend/test_main.py -v
+            python -m pytest backend/test_main.py -v \
+            --junitxml=/tmp/bd1-backend-results.xml
 
       - name: Run database integration tests
         run: |
@@ -147,20 +148,36 @@ jobs:
             python -m pytest backend/test_integration.py -v \
             --junitxml=/tmp/bd1-integration-results.xml
 
-      - name: Export integration test results
+      - name: Run demonstration data tests
+        run: |
+          docker compose exec -T \
+            -e BD1_RUN_INTEGRATION_TESTS=1 \
+            backend \
+            python -m pytest backend/test_seed_demo.py -v \
+            --junitxml=/tmp/bd1-demo-results.xml
+
+      - name: Export test results
         if: always()
         run: |
           mkdir -p test-results
 
           docker compose cp \
+            backend:/tmp/bd1-backend-results.xml \
+            test-results/backend-results.xml || true
+
+          docker compose cp \
             backend:/tmp/bd1-integration-results.xml \
             test-results/integration-results.xml || true
 
-      - name: Upload integration test results
+          docker compose cp \
+            backend:/tmp/bd1-demo-results.xml \
+            test-results/demo-results.xml || true
+
+      - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bd1-integration-test-results
+          name: bd1-automated-test-results
           path: test-results/
           retention-days: 14
           if-no-files-found: warn
