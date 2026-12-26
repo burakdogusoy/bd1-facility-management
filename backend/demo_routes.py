@@ -43,7 +43,7 @@ def demo_overview():
             WHERE f.name = ANY(%s)
             ORDER BY f.name
             """,
-            (_DEMO_FACILITIES,),
+            (list(_DEMO_FACILITIES),),
         ).fetchall()
 
         tasks = conn.execute(
@@ -56,8 +56,8 @@ def demo_overview():
             LIMIT 48
             """,
             (
-                _DEMO_FACILITIES,
-                (
+                list(_DEMO_FACILITIES),
+                [
                     "Inspect fire safety equipment",
                     "Check mechanical equipment",
                     "Complete daily cleaning inspection",
@@ -66,7 +66,7 @@ def demo_overview():
                     "Review preventive maintenance checklist",
                     "Inspect electrical distribution panel",
                     "Check water supply pressure",
-                ),
+                ],
             ),
         ).fetchall()
 
@@ -80,14 +80,14 @@ def demo_overview():
             LIMIT 30
             """,
             (
-                _DEMO_FACILITIES,
-                (
+                list(_DEMO_FACILITIES),
+                [
                     "Water pump vibration",
                     "Lighting failure",
                     "Parking barrier malfunction",
                     "Door handle replacement",
                     "Ventilation noise",
-                ),
+                ],
             ),
         ).fetchall()
 
