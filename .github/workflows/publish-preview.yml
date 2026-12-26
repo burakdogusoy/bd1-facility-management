@@ -1,0 +1,46 @@
+name: Publish BD1 v0.1.0 Preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/releases/v0.1.0.md"
+
+permissions:
+  contents: write
+
+jobs:
+  publish-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out release commit
+        uses: actions/checkout@v6
+
+      - name: Publish tagged prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          VERSION="v0.1.0"
+
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists. Refusing to replace it."
+            exit 0
+          fi
+
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+            echo "Tag $VERSION exists without a release. Resolve manually to avoid overwriting."
+            exit 1
+          fi
+
+          gh release create "$VERSION" \
+            --target "${GITHUB_SHA}" \
+            --title "BD1 Facility Management v0.1.0 Preview" \
+            --notes-file docs/releases/v0.1.0.md \
+            --prerelease \
+            --verify-tag=false
+
+          gh release view "$VERSION" --json name,tagName,isPrerelease,url
