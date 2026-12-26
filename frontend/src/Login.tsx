@@ -243,6 +243,14 @@ export default function Login({ onLogin }: LoginProps) {
           </button>
         </form>
 
+        <a
+          className="btn btn-secondary"
+          href="/demo"
+          style={{ display: "flex", justifyContent: "center", marginTop: 14 }}
+        >
+          {isTurkish ? "Örnek Demoyu İncele (Ücretsiz)" : "Explore Read-Only Demo"}
+        </a>
+
         <footer className="login-footer">
           <p>BD1 Facility Management</p>
           <p>
